@@ -1,0 +1,11 @@
+# Render free web service. Answers are extractive unless ANTHROPIC_API_KEY is set
+# in the dashboard (never commit it). The index is rebuilt from sample_docs on each start.
+services:
+  - type: web
+    name: rag-engine
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false

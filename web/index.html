@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111214;--panel:#18191c;--line:#2a2b30;--text:#ecebe7;--dim:#8d8c88;--amber:#f5a524;--amber-dim:#f5a52422}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:14px 28px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:19px;letter-spacing:-.02em}.logo span{color:var(--amber)}
+.top .dim{margin-left:auto}
+.dim{color:var(--dim);font-size:13px}
+kbd{font:500 11px "Bricolage Grotesque";border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--dim);background:var(--panel)}
+.stage{width:min(1180px,100%);margin:0 auto;padding:56px 28px 40px;flex:1}
+.bar{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 18px;transition:border-color .15s}
+.bar:focus-within{border-color:var(--amber)}
+.bar svg{flex:none;opacity:.6}
+#q{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:500 21px "Bricolage Grotesque";padding:12px 0}
+#q::placeholder{color:#5d5c59}
+.seg{display:flex;background:var(--bg);border-radius:8px;padding:3px}
+.seg button{background:none;border:0;color:var(--dim);font:500 13px "Bricolage Grotesque";padding:6px 11px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--line);color:var(--text)}
+.hint{display:flex;gap:16px;margin:12px 4px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin-top:44px}
+.label{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin-bottom:14px;display:flex;justify-content:space-between;gap:12px}
+#answer{font-size:23px;line-height:1.5;letter-spacing:-.005em}
+#answer.idle{color:#5d5c59}
+#answer.busy::after{content:"";display:inline-block;width:10px;height:22px;background:var(--amber);vertical-align:-3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.ref{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border-radius:5px;background:var(--amber-dim);color:var(--amber);font-size:12px;font-weight:700;vertical-align:3px;cursor:pointer}
+.ref:hover{background:var(--amber);color:var(--bg)}
+.stats{display:flex;gap:22px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+.stats b{display:block;font-size:20px;font-weight:500;color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .2s,transform .2s}
+.card:hover{border-color:#44454b}
+.card.hit{border-color:var(--amber);transform:translateX(-4px)}
+.card .h{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim);margin-bottom:6px}
+.card .n{color:var(--amber);font-weight:700}
+.card p{font-size:14.5px;line-height:1.55;color:#c9c8c3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card.open p{display:block}
+.card mark{background:none;color:var(--text);font-weight:700;box-shadow:inset 0 -2px var(--amber)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:26px;text-align:center}
+.foot{border-top:1px solid var(--line);padding:12px 28px;display:flex;gap:24px;align-items:center}
+#docs{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+#docs span{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--dim)}
+#docs span i{font-style:normal;color:var(--text);margin-left:6px}
+#drop{font:500 13px "Bricolage Grotesque";color:var(--bg);background:var(--amber);border-radius:8px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+body.over::after{content:"Drop to index";position:fixed;inset:12px;border:2px dashed var(--amber);border-radius:16px;display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--amber);background:#111214e6}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.hint{display:none}.seg button{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">look<span>up</span></div><span class="dim" id="status">loading index</span></div>
+
+<div class="stage">
+  <form class="bar" id="f">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" autocomplete="off" placeholder="Ask your documents anything">
+    <div class="seg" id="seg"><button type="button" data-m="hybrid" class="on">Hybrid</button><button type="button" data-m="vector">Dense</button><button type="button" data-m="bm25">BM25</button></div>
+  </form>
+  <div class="hint dim"><span><kbd>/</kbd> focus</span><span><kbd>Enter</kbd> ask</span><span><kbd>Tab</kbd> switch retrieval</span><span><kbd>1</kbd>–<kbd>9</kbd> jump to passage</span></div>
+
+  <div class="grid">
+    <section>
+      <div class="label"><span>Answer</span><span id="gen"></span></div>
+      <div id="answer" class="idle">Answers are written only from your documents, with a numbered link back to every passage used.</div>
+      <div class="stats dim" id="stats"></div>
+    </section>
+    <section>
+      <div class="label"><span>Passages</span><span id="pc"></span></div>
+      <div id="src"><div class="empty dim">Retrieved passages show up here, with the words that matched your question in bold.</div></div>
+    </section>
+  </div>
+</div>
+
+<div class="foot">
+  <div id="docs"></div>
+  <label id="drop"><span>Add document</span><input type="file" id="file" accept=".pdf,.md,.txt" hidden></label>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const STOP = new Set("a an the of to in on for and or is are was were be by with as at from that this it its what which how why who when do does did can".split(" "));
+let mode = "hybrid", lastQ = "";
+
+function highlight(text, q) {
+  const terms = [...new Set(q.toLowerCase().match(/[a-z0-9]+/g) || [])].filter(t => t.length > 2 && !STOP.has(t));
+  const h = esc(text);
+  return terms.length ? h.replace(new RegExp(`\\b(${terms.join("|")})\\w*`, "gi"), "<mark>$&</mark>") : h;
+}
+
+async function loadDocs() {
+  const r = await fetch("/sources").then(r => r.json());
+  const e = Object.entries(r.sources);
+  $("docs").innerHTML = e.map(([s, n]) => `<span>${esc(s)}<i>${n}</i></span>`).join("") || `<span>No documents yet</span>`;
+  $("status").textContent = `${e.length} documents · ${e.reduce((a, [, n]) => a + n, 0)} chunks · cache: ${r.cache}`;
+  $("gen").textContent = r.generator;
+}
+
+function jump(n) {
+  const c = $("src").children[n - 1]; if (!c || !c.classList.contains("card")) return;
+  document.querySelectorAll(".card.hit").forEach(x => x.classList.remove("hit"));
+  c.classList.add("hit", "open"); c.scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const question = $("q").value.trim(); if (question.length < 2) return;
+  lastQ = question;
+  $("answer").className = "busy"; $("answer").textContent = "";
+  try {
+    const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, mode})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.detail?.[0]?.msg || d.detail || r.statusText);
+    $("answer").className = "";
+    $("answer").innerHTML = esc(d.answer).replace(/\[(\d+)\]/g, (_, n) => `<span class="ref" onclick="jump(${n})">${n}</span>`);
+    $("src").innerHTML = d.sources.map(s => `<div class="card" onclick="this.classList.toggle('open')">
+      <div class="h"><span class="n">${s.n}</span><span>${esc(s.source)}</span><span>chunk ${s.chunk}</span></div>
+      <p>${highlight(s.text, question)}</p></div>`).join("");
+    $("pc").textContent = `${d.sources.length} retrieved · ${d.mode}`;
+    const t = d.timing;
+    $("stats").innerHTML = d.cached
+      ? `<div><b>${t.total_ms} ms</b>from cache</div>`
+      : `<div><b>${t.retrieve_ms} ms</b>retrieval</div><div><b>${t.generate_ms} ms</b>generation</div><div><b>${t.total_ms} ms</b>total</div>`;
+  } catch (err) { $("answer").className = "idle"; $("answer").textContent = "Request failed: " + err.message; }
+};
+
+document.querySelectorAll("#seg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b)); mode = b.dataset.m;
+  if (lastQ) $("f").requestSubmit();
+});
+document.addEventListener("keydown", e => {
+  const typing = document.activeElement === $("q");
+  if (e.key === "/" && !typing) { e.preventDefault(); $("q").focus(); }
+  else if (e.key === "Tab" && typing) {
+    e.preventDefault(); const bs = [...document.querySelectorAll("#seg button")];
+    bs[(bs.findIndex(b => b.classList.contains("on")) + 1) % bs.length].click();
+  } else if (!typing && /^[1-9]$/.test(e.key)) jump(+e.key);
+});
+
+const dropLabel = () => $("drop").firstElementChild;
+async function upload(file) {
+  dropLabel().textContent = "Indexing…";
+  const fd = new FormData(); fd.append("file", file);
+  const r = await fetch("/ingest", {method: "POST", body: fd}); const d = await r.json();
+  dropLabel().textContent = r.ok ? `+${d.chunks_added} chunks` : "Failed";
+  setTimeout(() => dropLabel().textContent = "Add document", 2500);
+  loadDocs();
+}
+$("file").onchange = e => e.target.files[0] && upload(e.target.files[0]);
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("over"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("over"); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("over"); e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]); });
+loadDocs(); $("q").focus();
+</script>
+</body>
+</html>
