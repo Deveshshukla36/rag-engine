@@ -1,5 +1,7 @@
 # rag-engine
 
+**Live demo:** https://rag-engine-bpk9.onrender.com — ask questions about the sample documents, or upload your own. Free hosting: the first visit after 15 idle minutes takes about a minute to wake up.
+
 Question answering over your own documents. Upload PDFs, Markdown or text. Every question
 is matched against two indexes at once: BM25 for exact terms and MiniLM embeddings in
 ChromaDB for meaning. The two rankings are merged with reciprocal rank fusion, and the top
